@@ -50,3 +50,39 @@ test("Демо за 90 дней с уникальными сделками", () 
 });
 test("Безопасный экспорт в CSV", () =>
   assert.ok(csv([["=12"]]).includes("'=12")));
+import { cohortData } from "../app/model.ts";
+test("Когорта, повтор, дубль канала, исключения и календарная граница", () => {
+  const first = {
+    ...deal,
+    cohort: "9",
+    path: [
+      deal.credit,
+      deal.credit,
+      ["vk", "social", ""],
+      ["telegram", "social", ""],
+    ],
+  };
+  const repeat = { ...first, deal: "10", created_day: "2026-02-20" };
+  const all = [
+    first,
+    repeat,
+    { ...repeat, deal: "11" },
+    { ...deal, cohort: null, deal: "12" },
+  ];
+  const a = cohortData(all, "2026-03-01", false, "assist", "ВКонтакте", true);
+  assert.equal(a.customers, 1);
+  assert.equal(a.amount, 750150);
+  assert.equal(a.repeated, 1);
+  assert.equal(a.excluded, 1);
+  assert.equal(a.rows[0].cells.get(1).people.size, 1);
+  assert.equal(a.rows[0].age, 2);
+  assert.equal(a.rows[0].cells.has(2), false);
+  assert.equal(
+    cohortData(all, "2026-03-01", false, "first", "Telegram", false).customers,
+    0,
+  );
+  assert.equal(
+    cohortData(all, "2026-03-01", false, "last", "Telegram", false).customers,
+    1,
+  );
+});

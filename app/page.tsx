@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect } from "react";
 import {
   ChartNoAxesCombined,
   Layers,
@@ -25,8 +25,11 @@ import {
   Check,
   ArrowUp,
 } from "lucide-react";
+import Cohorts from "./Cohorts";
+import { Grid2X2 } from "lucide-react";
 import Chart from "./Chart";
 import {
+  route,
   demoData,
   parseReport,
   fmt,
@@ -44,8 +47,14 @@ import {
   type Deal,
   type Key,
 } from "./model";
-const pages = ["Аналитика", "Сделки", "Качество данных", "Интеграции"];
-const icons = [ChartNoAxesCombined, ShoppingBag, ShieldCheck, Plug];
+const pages = [
+  "Аналитика",
+  "Сделки",
+  "Качество данных",
+  "Интеграции",
+  "Когорты",
+];
+const icons = [ChartNoAxesCombined, ShoppingBag, ShieldCheck, Plug, Grid2X2];
 const fields: Key[] = [
   "cost",
   "count",
@@ -103,6 +112,9 @@ export default function App() {
     [limit, more] = useState(50),
     [graph, toggle] = useState(true),
     [wide, widen] = useState(false);
+  useEffect(() => {
+    if (location.hash === "#cohorts") go(4);
+  }, []);
   const file = useRef<HTMLInputElement>(null);
   const options = useMemo(
     () =>
@@ -260,9 +272,13 @@ export default function App() {
         ),
       ]);
   }
-  const title = ["Отчёт по каналам", "Сделки", "Качество данных", "Интеграции"][
-    page
-  ];
+  const title = [
+    "Отчёт по каналам",
+    "Сделки",
+    "Качество данных",
+    "Интеграции",
+    "Когорты",
+  ][page];
   const cells = (a: typeof total) =>
     columns.map((k) => (
       <td key={k} className={k === "revenue" ? "sum" : ""}>
@@ -370,20 +386,20 @@ export default function App() {
           }}
         />
         <nav>
-          {pages.map((p, i) => (
+          {[0, 4, 1, 2, 3].map((i) => (
             <button
-              key={p}
+              key={pages[i]}
               className={page === i ? "selected" : ""}
               onClick={() => nav(i)}
             >
-              {i === 0 ? "Отчёты" : p}
+              {i === 0 ? "Отчёты" : pages[i]}
             </button>
           ))}
         </nav>
         <article>
           <div className="line heading">
             <h1>{title}</h1>
-            {page !== 3 && (
+            {page < 3 && (
               <>
                 <button className="btn" onClick={() => display("Период")}>
                   <CalendarDays />
@@ -410,7 +426,7 @@ export default function App() {
               </>
             )}
           </div>
-          {(filter || camp !== null) && page !== 3 && (
+          {(filter || camp !== null) && page < 3 && (
             <button
               className="tag"
               onClick={() => {
@@ -634,6 +650,19 @@ export default function App() {
               )}
             </section>
           )}
+          {page === 4 && (
+            <>
+              <div className="notice">
+                <Info />
+                Весь отчёт ·{" "}
+                {db.start === "0001-01-01"
+                  ? "Вся история"
+                  : pretty(db.start) + " — " + pretty(db.end)}{" "}
+                · По дате создания оплаченной сделки
+              </div>
+              <Cohorts db={db} open={inspect} save={save} />
+            </>
+          )}
           {page === 2 && (
             <section className="card checks">
               <h2>Проверено сделок · {deals.length}</h2>
@@ -836,6 +865,8 @@ export default function App() {
                 ["Текущий источник", source(detail.current)],
                 ["Источник зачёта", source(detail.credit)],
                 ["Кампания", detail.credit[2] || "—"],
+                ["Касания", route(detail).join(" → ") || "Нет цепочки"],
+                ["Первая покупка", detail.cohort ? "№ " + detail.cohort : "—"],
                 ["Основание", label(detail.reason)],
                 ["Связь с обращением", detail.linked ? "Есть" : "Нет"],
               ].map(([k, v]) => (

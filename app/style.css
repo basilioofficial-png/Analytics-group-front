@@ -773,3 +773,132 @@ p {
     flex-shrink: 0;
   }
 }
+.cohorts .switch {
+  margin: 0 auto 0 0;
+}
+.cohorts .line {
+  flex-wrap: wrap;
+}
+.cohorts .line strong {
+  margin-right: auto;
+}
+.cohorts p {
+  font-size: 13px;
+  margin: 16px 20px;
+}
+.cohorts label {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cohorts input {
+  accent-color: var(--blue);
+}
+.stats {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 16px 0;
+}
+.stats div {
+  padding: 4px 20px;
+  font-size: 13px;
+  color: var(--muted);
+  border-right: 1px solid var(--line);
+}
+.stats strong {
+  display: block;
+  color: var(--ink);
+  font-size: 22px;
+  margin-top: 8px;
+}
+.heat td,
+.heat th {
+  text-align: center;
+  padding: 2px;
+  height: 40px;
+  min-width: 68px;
+  color: #788ba2;
+  border: 0;
+}
+.heat td:first-child,
+.heat th:first-child {
+  width: 120px;
+  min-width: 112px;
+  position: sticky;
+  left: 0;
+  background: white;
+  z-index: 1;
+  font-weight: 600;
+  color: var(--ink);
+}
+.heat td:nth-child(2),
+.heat th:nth-child(2) {
+  min-width: 78px;
+  color: var(--ink);
+}
+.heat button {
+  width: 100%;
+  height: 100%;
+  min-height: 36px;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.partial button {
+  border: 1px dashed #7aa4e4;
+}
+.heat button:hover,
+.heat .focus {
+  outline: 2px solid #14396e;
+  outline-offset: -2px;
+}
+.drill {
+  max-height: 320px;
+}
+.drill button {
+  width: 100%;
+  padding: 12px 18px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.drill button span {
+  white-space: normal;
+  text-align: left;
+}
+.drill td:first-child {
+  white-space: normal;
+  width: 55%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 0;
+  }
+  .stats strong {
+    font-size: 17px;
+  }
+  .stats div {
+    padding: 5px 10px;
+  }
+  nav {
+    gap: 12px;
+    font-size: 12px;
+  }
+  .cohorts .switch {
+    margin: 0;
+  }
+  .cohorts .btn {
+    max-width: 100%;
+  }
+  .cohorts .tools {
+    padding: 12px;
+  }
+  .heat td,
+  .heat th {
+    font-size: 12px;
+    min-width: 59px;
+  }
+}

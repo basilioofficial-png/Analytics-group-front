@@ -1,5 +1,8 @@
 export type Touch = [string, string, string];
 export type Deal = {
+  cohort?: string | null;
+  cohort_status?: string;
+  path?: Touch[];
   deal: string;
   created_day: string;
   channel: string;
@@ -121,6 +124,38 @@ export function demoData(): Dataset {
       }
     }
   }
+  const buyers: Deal[] = [];
+  for (const [i, d] of deals.entries()) {
+    if (!d.paid) continue;
+    const prior =
+      d.reason === "original_customer"
+        ? buyers.filter(
+            (b) =>
+              source(b.credit) === source(d.credit) &&
+              b.created_day < d.created_day,
+          )
+        : [];
+    const parent = prior.length ? prior[(i * 31) % prior.length] : null;
+    d.cohort = parent?.deal ?? d.deal;
+    if (!parent) {
+      buyers.push(d);
+      if (d.reason === "original_customer") {
+        d.current = d.credit;
+        d.reason = "first_touch";
+      }
+    }
+    d.path = d.linked ? [d.current] : [];
+    if (d.linked && !parent && i % 3 !== 0)
+      d.path.push(
+        i % 2 ? ["telegram", "social", "Пост"] : ["vk", "social", "Сообщество"],
+      );
+    if (d.linked && !parent && i % 5 === 1)
+      d.path.push(["email", "newsletter", "Рассылка"]);
+    if (parent && d.linked) {
+      d.current = ["email", "newsletter", "Напоминание"];
+      d.path = [d.current];
+    }
+  }
   return {
     deals,
     costs,
@@ -157,6 +192,9 @@ export function parseReport(raw: string): Dataset {
   const ids = new Set();
   for (const d of r.deals) {
     if (
+      (d.cohort != null && typeof d.cohort !== "string") ||
+      (d.path !== undefined &&
+        (!Array.isArray(d.path) || !d.path.every(touch))) ||
       !validDay(d.created_day) ||
       d.created_day < start ||
       d.created_day > end ||
@@ -249,4 +287,116 @@ export function csv(rows: string[][]) {
       )
       .join("\r\n")
   );
+}
+
+export function route(d: Deal) {
+  const a = (d.path || []).map(source);
+  return a.filter((v, i) => !i || a[i - 1] !== v);
+}
+export function channelPath(d: Deal) {
+  return route(d).filter((s) => s !== unknown);
+}
+export function periodIndex(s: string, weekly: boolean) {
+  const t = new Date(s);
+  return weekly
+    ? Math.floor((t.getTime() / day + 3) / 7)
+    : t.getUTCFullYear() * 12 + t.getUTCMonth();
+}
+export function cohortData(
+  deals: Deal[],
+  end: string,
+  weekly: boolean,
+  role: string,
+  filter: string,
+  multi: boolean,
+) {
+  const paid = deals.filter((d) => d.paid);
+  const roots = new Map(
+    paid.filter((d) => d.cohort === d.deal).map((d) => [d.deal, d]),
+  );
+  const included = new Set<string>();
+  const options = new Set<string>();
+  const paths = new Map<string, { customers: number; revenue: number }>();
+  const groups = new Map<
+    number,
+    {
+      start: string;
+      size: number;
+      cells: Map<
+        number,
+        { deals: Deal[]; people: Set<string>; amount: number }
+      >;
+    }
+  >();
+  const pathKey = (d: Deal) => route(d).join(" → ") || "Нет цепочки";
+  for (const d of roots.values()) {
+    const channels = channelPath(d);
+    if (multi && new Set(channels).size < 2) continue;
+    const candidates =
+      role === "any"
+        ? channels
+        : role === "assist"
+          ? channels.slice(1, -1)
+          : role === "last"
+            ? channels.slice(-1)
+            : channels.slice(0, 1);
+    if (!channels.length && role !== "assist") candidates.push(unknown);
+    candidates.forEach((v) => options.add(v));
+    if (
+      (filter && !candidates.includes(filter)) ||
+      (role === "assist" && !candidates.length)
+    )
+      continue;
+    included.add(d.deal);
+    const key = pathKey(d);
+    const path = paths.get(key) || { customers: 0, revenue: 0 };
+    path.customers++;
+    paths.set(key, path);
+    const n = periodIndex(d.created_day, weekly);
+    if (!groups.has(n))
+      groups.set(n, {
+        start: weekly ? date((n * 7 - 3) * day) : d.created_day.slice(0, 7),
+        size: 0,
+        cells: new Map(),
+      });
+    groups.get(n)!.size++;
+  }
+  let excluded = 0,
+    amount = 0;
+  const repeated = new Set<string>();
+  for (const d of paid) {
+    const root = d.cohort ? roots.get(d.cohort) : null;
+    if (!root || root.created_day > d.created_day) {
+      excluded++;
+      continue;
+    }
+    if (!included.has(root.deal)) continue;
+    if (root !== d) repeated.add(root.deal);
+    const n = periodIndex(root.created_day, weekly);
+    const offset = periodIndex(d.created_day, weekly) - n;
+    const cells = groups.get(n)!.cells;
+    const cell = cells.get(offset) || {
+      deals: [],
+      people: new Set<string>(),
+      amount: 0,
+    };
+    cell.deals.push(d);
+    cell.people.add(root.deal);
+    cell.amount += d.amount;
+    amount += d.amount;
+    paths.get(pathKey(root))!.revenue += d.amount;
+    cells.set(offset, cell);
+  }
+  const rows = [...groups]
+    .sort(([a], [b]) => a - b)
+    .map(([n, g]) => ({ ...g, age: periodIndex(end, weekly) - n }));
+  return {
+    rows,
+    options: [...options].sort(),
+    customers: included.size,
+    paths: [...paths].sort((a, b) => b[1].customers - a[1].customers),
+    excluded,
+    repeated: repeated.size,
+    amount,
+  };
 }
