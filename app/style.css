@@ -902,3 +902,357 @@ p {
     min-width: 59px;
   }
 }
+.funnel .tools {
+  flex-wrap: wrap;
+}
+.funnel .pick {
+  display: flex;
+  align-items: center;
+}
+.pick select {
+  border: none;
+  background: white;
+  max-width: 170px;
+}
+.funnel .tools strong {
+  margin-right: auto;
+}
+.funnelTable {
+  font-size: 12px;
+}
+.funnelTable th,
+.funnelTable td {
+  padding: 0 10px;
+  height: 38px;
+  min-width: 72px;
+}
+.funnelTable thead tr:first-child th {
+  font-weight: bold;
+  text-align: center;
+  border-left: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink);
+}
+.funnelTable thead tr:nth-child(2) th {
+  font-size: 11px;
+}
+.funnelTable tr:first-child th:first-child,
+.funnelTable td:first-child {
+  width: 195px;
+  min-width: 168px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: white;
+  text-align: left;
+  border-right: 1px solid var(--line);
+  padding-left: 14px;
+  max-width: 235px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.funnelTable tr.total td {
+  background: #fffae6;
+}
+.funnelTable tr.sub td:first-child {
+  padding-left: 33px;
+  background: #f8faff;
+}
+.funnelTable .boundary,
+.funnelTable th:first-child {
+  border-left: 1px solid var(--line);
+}
+.funnelTable .link {
+  font-weight: inherit;
+}
+.funnel .notes {
+  padding: 18px;
+}
+.funnel p {
+  margin: 8px 18px 14px;
+  font-size: 13px;
+}
+.notes p,
+.stageMap p {
+  margin: 6px 0;
+}
+.stageMap {
+  padding: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
+  border-block: 1px solid var(--line);
+  max-height: 360px;
+  overflow: auto;
+}
+.stageMap label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.funnel input {
+  accent-color: var(--blue);
+}
+@media (max-width: 700px) {
+  .funnel .switch {
+    margin-left: 0;
+  }
+  .funnelTable td:first-child,
+  .funnelTable tr:first-child th:first-child {
+    min-width: 126px;
+    max-width: 132px;
+  }
+  .funnelTable th,
+  .funnelTable td {
+    padding: 0 6px;
+  }
+  .funnel .btn {
+    font-size: 12px;
+  }
+}
+.editor {
+  width: min(990px, 96vw);
+  max-width: 96vw;
+  height: min(700px, 94dvh);
+  max-height: 94dvh;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 12px 64px #162c4826;
+  padding: 0;
+  color: var(--ink);
+}
+.editor[open] {
+  display: flex;
+  flex-direction: column;
+}
+.editor::backdrop {
+  background: #15263e66;
+}
+.editHead,
+.editFoot {
+  padding: 16px 19px;
+  border-bottom: 1px solid var(--line);
+}
+.editFoot {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+}
+.editFoot .link {
+  margin-left: auto;
+}
+.editor .intro {
+  padding: 16px 20px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.editor .intro p {
+  margin: 0 0 12px;
+}
+.intro label,
+.choices label,
+.grip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.intro input {
+  appearance: none;
+  flex: none;
+  width: 32px;
+  height: 17px;
+  border-radius: 20px;
+  background: #ccd4db;
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+.intro input:before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  background: white;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+.intro input:checked {
+  background: #247ef1;
+}
+.intro input:checked:before {
+  left: 17px;
+}
+.groupBody {
+  overflow: auto;
+  min-height: 0;
+  padding: 0 19px 14px;
+}
+.editRow {
+  display: grid;
+  grid-template-columns: 45px 25% 1fr 32px;
+  gap: 10px;
+  align-items: start;
+  margin-bottom: 7px;
+  font-size: 13px;
+}
+.legendRow {
+  padding: 12px 0 8px;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  font-weight: 600;
+}
+.editName input,
+.chips,
+.choices input:not([type="checkbox"]) {
+  width: 100%;
+  border: 1px solid #d3dae2;
+  border-radius: 4px;
+  padding: 10px;
+  min-width: 0;
+}
+.grip {
+  padding-top: 10px;
+  justify-content: space-between;
+}
+.grip span {
+  cursor: grab;
+  color: #94a1af;
+}
+.moves {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.moves svg {
+  width: 14px;
+}
+.trash {
+  margin-top: 9px;
+  color: #3386ef;
+}
+button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px;
+  min-height: 61px;
+}
+.chips button {
+  font-size: 13px;
+  background: #eff6fc;
+  padding: 5px 7px;
+  border-radius: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  max-width: 100%;
+}
+.chips svg {
+  width: 14px;
+  height: 14px;
+}
+.chips .choose {
+  width: 100%;
+  background: white;
+  color: #7a899a;
+  justify-content: space-between;
+}
+.choices {
+  width: 100%;
+  max-height: 205px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  padding: 6px;
+}
+.choices label {
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+}
+.choices label:hover {
+  background: #f1f7ff;
+}
+.add {
+  margin: 10px 0 0 55px;
+}
+.editor .btn.blue,
+.funnel .btn.blue {
+  background: #2384ef;
+}
+@media (max-width: 680px) {
+  .editor .intro {
+    padding: 10px;
+  }
+  .editRow {
+    grid-template-columns: 23px 1fr 22px;
+    gap: 5px;
+  }
+  .legendRow {
+    display: none;
+  }
+  .chips {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .editName {
+    display: flex;
+  }
+  .moves {
+    margin-left: 8px;
+  }
+  .grip span {
+    display: none;
+  }
+  .groupBody {
+    padding: 8px;
+  }
+  .trash {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .editHead h2 {
+    font-size: 15px;
+  }
+  .editHead,
+  .editFoot {
+    padding: 10px;
+  }
+  .editFoot {
+    flex-wrap: wrap;
+  }
+  .intro p {
+    display: none;
+  }
+}
+.funnelTable thead tr:nth-child(2) th:first-child {
+  width: auto;
+  min-width: 80px;
+  text-align: right;
+  position: static;
+  background: #f8fafc;
+  padding: 0 10px;
+}
+.funnelTable thead tr:nth-child(2) th {
+  white-space: nowrap;
+}
+.funnelTable tbody td:first-child button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.funnelTable thead tr:first-child th {
+  max-width: 290px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

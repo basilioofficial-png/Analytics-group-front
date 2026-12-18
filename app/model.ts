@@ -1,5 +1,7 @@
 export type Touch = [string, string, string];
 export type Deal = {
+  stage?: string;
+  observed?: string[];
   cohort?: string | null;
   cohort_status?: string;
   path?: Touch[];
@@ -19,7 +21,11 @@ export type Cost = {
   campaign: string;
   cost: number | null;
 };
+export type VisitGroup = { touch: Touch; count: number; date?: string };
 export type Dataset = {
+  stageNames?: Record<string, string>;
+  paidStages?: string[];
+  traffic?: VisitGroup[];
   deals: Deal[];
   costs: Cost[];
   start: string;
@@ -126,6 +132,21 @@ export function demoData(): Dataset {
   }
   const buyers: Deal[] = [];
   for (const [i, d] of deals.entries()) {
+    d.stage = d.paid
+      ? i % 4
+        ? "won"
+        : "ready"
+      : ["new", "qual", "lost", "invoice", "lost"][i % 5];
+    d.observed = unique([
+      "new",
+      ...(d.stage !== "new" ? ["work"] : []),
+      ...((d.paid || d.stage === "invoice" || i % 7 === 0) && i % 12 !== 0
+        ? ["qual"]
+        : []),
+      ...(d.paid || d.stage === "invoice" ? ["need", "offer"] : []),
+      ...(d.paid ? ["invoice", "ready"] : []),
+      d.stage,
+    ]);
     if (!d.paid) continue;
     const prior =
       d.reason === "original_customer"
@@ -162,6 +183,25 @@ export function demoData(): Dataset {
     start: costs[0].date,
     end: costs.at(-1)!.date,
     demo: true,
+    stageNames: {
+      new: "Новая заявка",
+      work: "Взято в работу",
+      need: "Потребность выявлена",
+      offer: "КП направлено",
+      qual: "Квалификация пройдена",
+      invoice: "Выставлен счёт",
+      ready: "Готов к выдаче",
+      won: "Сделка успешна",
+      lost: "Отказ",
+    },
+    paidStages: ["ready", "won"],
+    traffic: deals
+      .filter((d) => d.credit[0] !== "offline")
+      .map((d, i) => ({
+        touch: d.credit,
+        count: 6 + (i % 23),
+        date: d.created_day,
+      })),
     sync: {},
     visits: null,
   };
@@ -189,12 +229,30 @@ export function parseReport(raw: string): Dataset {
   )
     throw Error();
   const [start, end] = r.period;
+  const strings = (a: unknown) =>
+    Array.isArray(a) && a.every((s) => typeof s === "string");
+  if (
+    (r.stage_names !== undefined &&
+      (!r.stage_names ||
+        typeof r.stage_names !== "object" ||
+        !strings(Object.values(r.stage_names)))) ||
+    (r.paid_stages !== undefined && !strings(r.paid_stages)) ||
+    (r.visit_groups !== undefined &&
+      (!Array.isArray(r.visit_groups) ||
+        !r.visit_groups.every(
+          (v: VisitGroup) =>
+            touch(v.touch) && Number.isSafeInteger(v.count) && v.count >= 0,
+        )))
+  )
+    throw Error();
   const ids = new Set();
   for (const d of r.deals) {
     if (
       (d.cohort != null && typeof d.cohort !== "string") ||
       (d.path !== undefined &&
         (!Array.isArray(d.path) || !d.path.every(touch))) ||
+      (d.stage !== undefined && typeof d.stage !== "string") ||
+      (d.observed !== undefined && !strings(d.observed)) ||
       !validDay(d.created_day) ||
       d.created_day < start ||
       d.created_day > end ||
@@ -221,6 +279,9 @@ export function parseReport(raw: string): Dataset {
     deals: r.deals,
     costs,
     demo: false,
+    stageNames: r.stage_names,
+    paidStages: r.paid_stages,
+    traffic: r.visit_groups,
     sync: Object.fromEntries(
       Object.entries(r.last_sync || {}).filter(
         ([, v]) => typeof v === "string",
@@ -399,4 +460,59 @@ export function cohortData(
     repeated: repeated.size,
     amount,
   };
+}
+
+export type Mapping = string[][];
+export function funnelStats(
+  ds: Deal[],
+  spend: number | null,
+  visits: number,
+  groups: Mapping,
+  current: boolean,
+  strict = false,
+) {
+  const matches = groups.map((ids, i): Deal[] | null =>
+    !ids.length || (strict && groups.slice(0, i).some((g) => !g.length))
+      ? null
+      : [],
+  );
+  for (const d of ds) {
+    const history = d.observed?.length ? d.observed : d.stage ? [d.stage] : [];
+    let cursor = 0;
+    for (const [i, ids] of groups.entries()) {
+      const bucket = matches[i];
+      if (!bucket) {
+        if (strict) break;
+        continue;
+      }
+      let hit = ids.includes("*");
+      if (!hit) {
+        const list = current && !strict ? (d.stage ? [d.stage] : []) : history;
+        const ix = list.findIndex(
+          (v, j) =>
+            j >= cursor &&
+            (ids.includes(v) ||
+              (ids.includes("$paid") && d.paid && j === list.length - 1)),
+        );
+        hit =
+          ix >= 0 ||
+          (ids.includes("$paid") &&
+            d.paid &&
+            list.length === 0 &&
+            cursor === 0);
+        if (hit && strict) cursor = ix >= 0 ? ix + 1 : 1;
+      }
+      if (hit) bucket.push(d);
+      else if (strict) break;
+    }
+  }
+  return matches.map((items, i) => {
+    const base = i ? matches[i - 1]?.length : visits;
+    return {
+      items,
+      count: items?.length ?? null,
+      cr: items && base ? (100 * items.length) / base : null,
+      cpa: items?.length && spend !== null ? spend / items.length : null,
+    };
+  });
 }

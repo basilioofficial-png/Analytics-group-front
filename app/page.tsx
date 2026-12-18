@@ -25,6 +25,8 @@ import {
   Check,
   ArrowUp,
 } from "lucide-react";
+import Funnel from "./Funnel";
+import { ListFilter } from "lucide-react";
 import Cohorts from "./Cohorts";
 import { Grid2X2 } from "lucide-react";
 import Chart from "./Chart";
@@ -53,8 +55,16 @@ const pages = [
   "Качество данных",
   "Интеграции",
   "Когорты",
+  "Воронка статусов",
 ];
-const icons = [ChartNoAxesCombined, ShoppingBag, ShieldCheck, Plug, Grid2X2];
+const icons = [
+  ChartNoAxesCombined,
+  ShoppingBag,
+  ShieldCheck,
+  Plug,
+  Grid2X2,
+  ListFilter,
+];
 const fields: Key[] = [
   "cost",
   "count",
@@ -113,6 +123,7 @@ export default function App() {
     [graph, toggle] = useState(true),
     [wide, widen] = useState(false);
   useEffect(() => {
+    if (location.hash === "#statuses") go(5);
     if (location.hash === "#cohorts") go(4);
   }, []);
   const file = useRef<HTMLInputElement>(null);
@@ -156,7 +167,7 @@ export default function App() {
   }
   function reset(next: typeof db) {
     load(next);
-    nav(0);
+    nav(page === 5 ? 5 : 0);
     pick("");
     from(next.demo ? "2026-11-19" : next.start);
     to(next.end);
@@ -278,6 +289,7 @@ export default function App() {
     "Качество данных",
     "Интеграции",
     "Когорты",
+    "Воронка статусов",
   ][page];
   const cells = (a: typeof total) =>
     columns.map((k) => (
@@ -386,7 +398,7 @@ export default function App() {
           }}
         />
         <nav>
-          {[0, 4, 1, 2, 3].map((i) => (
+          {[0, 5, 4, 1, 2, 3].map((i) => (
             <button
               key={pages[i]}
               className={page === i ? "selected" : ""}
@@ -399,7 +411,7 @@ export default function App() {
         <article>
           <div className="line heading">
             <h1>{title}</h1>
-            {page < 3 && (
+            {(page < 3 || page === 5) && (
               <>
                 <button className="btn" onClick={() => display("Период")}>
                   <CalendarDays />
@@ -426,7 +438,7 @@ export default function App() {
               </>
             )}
           </div>
-          {(filter || camp !== null) && page < 3 && (
+          {(filter || camp !== null) && (page < 3 || page === 5) && (
             <button
               className="tag"
               onClick={() => {
@@ -663,6 +675,12 @@ export default function App() {
               <Cohorts db={db} open={inspect} save={save} />
             </>
           )}
+          {page === 5 && (
+            <Funnel
+              key={String(db.demo)}
+              {...{ db, deals, costs, start, end, filter, save, open: inspect }}
+            />
+          )}
           {page === 2 && (
             <section className="card checks">
               <h2>Проверено сделок · {deals.length}</h2>
@@ -861,6 +879,12 @@ export default function App() {
                 ["Дата", pretty(detail.created_day)],
                 ["Сумма", fmt(detail.amount / 100, "revenue")],
                 ["Оплата", detail.paid ? "Да" : "Нет"],
+                [
+                  "Стадия CRM",
+                  detail.stage
+                    ? db.stageNames?.[detail.stage] || detail.stage
+                    : "—",
+                ],
                 ["Канал обращения", label(detail.channel)],
                 ["Текущий источник", source(detail.current)],
                 ["Источник зачёта", source(detail.credit)],

@@ -86,3 +86,28 @@ test("Когорта, повтор, дубль канала, исключени�
     1,
   );
 });
+import { funnelStats } from "../app/model.ts";
+test("Воронка считает сделку один раз, допускает пропуск и проверяет порядок", () => {
+  const rows = [
+    ["a", "b", "b", "c"],
+    ["a", "c"],
+    ["b", "a", "c"],
+  ].map((observed) => ({ ...deal, stage: "c", observed }));
+  const groups = [["a"], ["b"], ["c"]];
+  const any = funnelStats(rows, 300, 30, groups, false);
+  assert.deepEqual(
+    any.map((s) => s.count),
+    [3, 2, 3],
+  );
+  assert.equal(any[2].cr, 150);
+  assert.equal(any[1].cpa, 150);
+  assert.deepEqual(
+    funnelStats(rows, 300, 30, groups, false, true).map((s) => s.count),
+    [3, 1, 1],
+  );
+  assert.deepEqual(
+    funnelStats(rows, null, 0, groups, true).map((s) => s.count),
+    [0, 0, 3],
+  );
+  assert.equal(funnelStats(rows, null, 0, [[], ["$paid"]], false)[1].cr, null);
+});
